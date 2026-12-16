@@ -57,6 +57,24 @@ A port that enables `MCUBOOT_ML_DSA_NATIVE` compiles
 `boot/bootutil/src/image_ml_dsa.c` and `boot/bootutil/src/ml_dsa_native.c`,
 and adds `ext/mldsa-native` to its include path.
 
+## Zephyr
+
+Select `CONFIG_BOOT_SIGNATURE_TYPE_ML_DSA` and one of
+`CONFIG_BOOT_SIGNATURE_TYPE_ML_DSA_44`, `_65` (the default) or `_87`.
+`CONFIG_BOOT_ML_DSA_NATIVE` is the only implementation for now. The image
+hash, computed with TinyCrypt, follows the imgtool default for the parameter
+set; `CONFIG_BOOT_IMG_HASH_ALG_SHA256` or `CONFIG_BOOT_IMG_HASH_ALG_SHA512`
+selects the other one. `CONFIG_BOOT_SIGNATURE_KEY_FILE` defaults to the
+matching `root-ml-dsa-*.pem` development key.
+
+For orientation, MCUboot for the nRF52840 DK (Cortex-M4) with the default
+configuration and Zephyr v4.5.0 takes:
+
+| | Ed25519 | ML-DSA-44 | ML-DSA-65 | ML-DSA-87 |
+|--|--:|--:|--:|--:|
+| Flash | 41804 bytes | 36268 bytes | 37916 bytes | 38540 bytes |
+| RAM | 16192 bytes | 27776 bytes | 29760 bytes | 33408 bytes |
+
 ## Implementation
 
 `ext/mldsa-native` holds the portable C code of

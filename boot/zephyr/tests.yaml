@@ -104,6 +104,27 @@ tests:
     extra_configs:
       - CONFIG_BOOT_SIGNATURE_TYPE_ED25519=y
       - CONFIG_BOOT_ED25519_MBEDTLS=y
+  sample.bootloader.mcuboot.ml_dsa_44:
+    build_only: true
+    extra_configs:
+      - CONFIG_BOOT_SIGNATURE_TYPE_ML_DSA=y
+      - CONFIG_BOOT_SIGNATURE_TYPE_ML_DSA_44=y
+  sample.bootloader.mcuboot.ml_dsa_65:
+    build_only: true
+    extra_configs:
+      - CONFIG_BOOT_SIGNATURE_TYPE_ML_DSA=y
+      - CONFIG_BOOT_SIGNATURE_TYPE_ML_DSA_65=y
+  sample.bootloader.mcuboot.ml_dsa_87:
+    build_only: true
+    extra_configs:
+      - CONFIG_BOOT_SIGNATURE_TYPE_ML_DSA=y
+      - CONFIG_BOOT_SIGNATURE_TYPE_ML_DSA_87=y
+  sample.bootloader.mcuboot.ml_dsa_65_sha256:
+    build_only: true
+    extra_configs:
+      - CONFIG_BOOT_SIGNATURE_TYPE_ML_DSA=y
+      - CONFIG_BOOT_SIGNATURE_TYPE_ML_DSA_65=y
+      - CONFIG_BOOT_IMG_HASH_ALG_SHA256=y
   sample.bootloader.mcuboot.two_signing_keys:
     extra_configs:
       - CONFIG_BOOT_SIGNATURE_TYPE_ED25519=y
