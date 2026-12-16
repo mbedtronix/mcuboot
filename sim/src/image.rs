@@ -3327,6 +3327,8 @@ fn make_tlv(signing_key: SigningKey) -> TlvGen {
             TlvGen::new_ecdsa()
         } else if Caps::Ed25519.present() {
             TlvGen::new_ed25519()
+        } else if Caps::has_ml_dsa() {
+            TlvGen::new_ml_dsa()
         } else if Caps::HwRollbackProtection.present() {
             TlvGen::new_sec_cnt()
         } else {

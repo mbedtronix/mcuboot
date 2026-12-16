@@ -39,6 +39,12 @@ sig-ed25519 = []
 # `sig-ed25519` — support for other signature types can be added as needed.
 sig-second-key = []
 
+# Verify ML-DSA (FIPS 204) signatures, with the ML-DSA-44, ML-DSA-65 or
+# ML-DSA-87 parameter set.
+sig-ml-dsa-44 = []
+sig-ml-dsa-65 = []
+sig-ml-dsa-87 = []
+
 # Overwrite only upgrade
 overwrite-only = []
 

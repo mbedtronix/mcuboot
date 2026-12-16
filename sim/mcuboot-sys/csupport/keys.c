@@ -17,6 +17,8 @@
  * under the License.
  */
 
+#include <string.h>
+
 #include <bootutil/sign_key.h>
 
 #include <mcuboot_config/mcuboot_config.h>
@@ -166,6 +168,26 @@ const unsigned char root_pub_der_2[] = {
 };
 const unsigned int root_pub_der_2_len = 44;
 #endif
+#endif
+
+#if defined(MCUBOOT_SIGN_ML_DSA)
+#define HAVE_KEYS
+/*
+ * DER SubjectPublicKeyInfo of root-ml-dsa-<level>.pem, at most 2614 bytes
+ * (ML-DSA-87). The simulator derives it from the private key before it signs
+ * the first image (see sim/src/ml_dsa.rs) and stores it here.
+ */
+unsigned char root_pub_der[2614];
+unsigned int root_pub_der_len;
+
+void mcuboot_sim_set_ml_dsa_pubkey(const unsigned char *spki, unsigned int len)
+{
+    if (len > sizeof(root_pub_der)) {
+        len = 0;
+    }
+    memcpy(root_pub_der, spki, len);
+    root_pub_der_len = len;
+}
 #endif
 
 #if defined(HAVE_KEYS)

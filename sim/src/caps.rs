@@ -31,6 +31,9 @@ pub enum Caps {
     HwRollbackProtection = (1 << 18),
     EcdsaP384            = (1 << 19),
     SwapUsingOffset      = (1 << 20),
+    MlDsa44              = (1 << 21),
+    MlDsa65              = (1 << 22),
+    MlDsa87              = (1 << 23),
 }
 
 impl Caps {
@@ -42,6 +45,11 @@ impl Caps {
     /// Does this build have ECDSA of some type enabled for signatures.
     pub fn has_ecdsa() -> bool {
         Caps::EcdsaP256.present() || Caps::EcdsaP384.present()
+    }
+
+    /// Does this build have ML-DSA of some parameter set enabled for signatures.
+    pub fn has_ml_dsa() -> bool {
+        Caps::MlDsa44.present() || Caps::MlDsa65.present() || Caps::MlDsa87.present()
     }
 
     /// Query for the number of images that have been configured into this

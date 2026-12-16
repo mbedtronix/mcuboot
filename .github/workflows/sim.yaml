@@ -116,6 +116,8 @@ jobs:
         - "sig-rsa validate-primary-slot direct-xip multiimage"
         - "sig-ecdsa hw-rollback-protection multiimage"
         - "sig-ed25519 sig-second-key"
+        - "sig-ml-dsa-44,sig-ml-dsa-65,sig-ml-dsa-87,sig-ml-dsa-65 overwrite-only,sig-ml-dsa-65 validate-primary-slot swap-move,sig-ml-dsa-65 validate-primary-slot swap-offset"
+        - "sig-ml-dsa-87 validate-primary-slot multiimage,sig-ml-dsa-65 validate-primary-slot overwrite-only downgrade-prevention,sig-ml-dsa-65 validate-primary-slot ram-load,sig-ml-dsa-65 validate-primary-slot direct-xip,sig-ml-dsa-65 hw-rollback-protection multiimage"
         # Logical sectors: swap bookkeeping in fixed 4K units
         # independent of the physical page layout. Covers each
         # upgrade strategy plus a signed variant; exercises the

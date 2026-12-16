@@ -20,6 +20,9 @@ fn main() {
     let sig_p384 = env::var("CARGO_FEATURE_SIG_P384").is_ok();
     let sig_ed25519 = env::var("CARGO_FEATURE_SIG_ED25519").is_ok();
     let sig_second_key = env::var("CARGO_FEATURE_SIG_SECOND_KEY").is_ok();
+    let sig_ml_dsa_44 = env::var("CARGO_FEATURE_SIG_ML_DSA_44").is_ok();
+    let sig_ml_dsa_65 = env::var("CARGO_FEATURE_SIG_ML_DSA_65").is_ok();
+    let sig_ml_dsa_87 = env::var("CARGO_FEATURE_SIG_ML_DSA_87").is_ok();
     let overwrite_only = env::var("CARGO_FEATURE_OVERWRITE_ONLY").is_ok();
     let swap_move = env::var("CARGO_FEATURE_SWAP_MOVE").is_ok();
     let swap_offset = env::var("CARGO_FEATURE_SWAP_OFFSET").is_ok();
@@ -136,15 +139,33 @@ fn main() {
     }
 
     // Currently no more than one sig type can be used simultaneously.
-    if vec![sig_rsa, sig_rsa3072, sig_ecdsa, sig_ed25519].iter()
+    if vec![sig_rsa, sig_rsa3072, sig_ecdsa, sig_ed25519,
+            sig_ml_dsa_44, sig_ml_dsa_65, sig_ml_dsa_87].iter()
         .fold(0, |sum, &v| sum + v as i32) > 1 {
         panic!("mcuboot does not support more than one sig type at the same time");
+    }
+
+    let sig_ml_dsa_level = if sig_ml_dsa_44 {
+        Some("44")
+    } else if sig_ml_dsa_65 {
+        Some("65")
+    } else if sig_ml_dsa_87 {
+        Some("87")
+    } else {
+        None
+    };
+
+    if sig_ml_dsa_level.is_some() &&
+        (enc_rsa || enc_aes256_rsa || enc_kw || enc_aes256_kw || enc_ec256 ||
+         enc_ec256_mbedtls || enc_aes256_ec256 || enc_x25519 || enc_aes256_x25519) {
+        panic!("sig-ml-dsa-* does not support image encryption in the simulator yet");
     }
 
     // custom-crypto selects MCUBOOT_USE_CUSTOM_CRYPTO and therefore
     // conflicts with features that also set a backend macro.
     if custom_crypto && (sig_rsa || sig_rsa3072 || sig_ecdsa ||
-                         sig_ecdsa_mbedtls || sig_ecdsa_psa || sig_ed25519) {
+                         sig_ecdsa_mbedtls || sig_ecdsa_psa || sig_ed25519 ||
+                         sig_ml_dsa_level.is_some()) {
         panic!("custom-crypto cannot be combined with sig-* features");
     }
 
@@ -320,6 +341,24 @@ fn main() {
         conf.file("../../ext/fiat/src/curve25519.c");
         conf.file("../../ext/mbedtls-3.6.0/library/platform_util.c");
         conf.file("../../ext/mbedtls-3.6.0/library/asn1parse.c");
+    } else if let Some(level) = sig_ml_dsa_level {
+        conf.conf.define("MCUBOOT_SIGN_ML_DSA", None);
+        conf.conf.define("MCUBOOT_SIGN_ML_DSA_LEVEL", Some(level));
+        conf.conf.define("MCUBOOT_ML_DSA_NATIVE", None);
+        conf.conf.define("MCUBOOT_USE_TINYCRYPT", None);
+
+        conf.conf.include("../../ext/tinycrypt/lib/include");
+        conf.conf.include("../../ext/tinycrypt-sha512/lib/include");
+        conf.conf.include("../../ext/mldsa-native");
+        conf.file("../../ext/tinycrypt/lib/source/utils.c");
+        if level == "44" {
+            conf.file("../../ext/tinycrypt/lib/source/sha256.c");
+        } else {
+            // Like imgtool, hash ML-DSA-65 and ML-DSA-87 images with SHA-512.
+            conf.conf.define("MCUBOOT_SHA512", None);
+            conf.file("../../ext/tinycrypt-sha512/lib/source/sha512.c");
+        }
+        conf.file("csupport/keys.c");
     } else if custom_crypto {
         // MCUBOOT_USE_CUSTOM_CRYPTO with mbedTLS stubs from csupport/custom_crypto/.
         // mcuboot_config.h includes mcuboot_custom_crypto.h when MCUBOOT_USE_CUSTOM_CRYPTO
@@ -619,6 +658,9 @@ fn main() {
         conf.file("../../boot/bootutil/src/image_ecdsa.c");
     } else if sig_ed25519 {
         conf.file("../../boot/bootutil/src/image_ed25519.c");
+    } else if sig_ml_dsa_level.is_some() {
+        conf.file("../../boot/bootutil/src/image_ml_dsa.c");
+        conf.file("../../boot/bootutil/src/ml_dsa_native.c");
     }
 
     conf.file("../../boot/bootutil/src/loader.c");

@@ -16,6 +16,9 @@ mbedtls-v4 = ["mcuboot-sys/mbedtls-v4", "sig-ecdsa-psa"]
 sig-p384 = ["mcuboot-sys/sig-p384"]
 sig-ed25519 = ["mcuboot-sys/sig-ed25519"]
 sig-second-key = ["mcuboot-sys/sig-second-key"]
+sig-ml-dsa-44 = ["dep:ml-dsa", "mcuboot-sys/sig-ml-dsa-44"]
+sig-ml-dsa-65 = ["dep:ml-dsa", "mcuboot-sys/sig-ml-dsa-65"]
+sig-ml-dsa-87 = ["dep:ml-dsa", "mcuboot-sys/sig-ml-dsa-87"]
 overwrite-only = ["mcuboot-sys/overwrite-only"]
 swap-offset = ["mcuboot-sys/swap-offset"]
 swap-move = ["mcuboot-sys/swap-move"]
@@ -65,3 +68,5 @@ cipher = "0.3"
 aes = { version = "0.7.4", features = ["ctr"] }
 base64 = "0.13.0"
 typenum = "1.13.0"
+# FIPS 204 ML-DSA, used by TlvGen to sign images for the sig-ml-dsa-* features.
+ml-dsa = { version = "0.1.3", default-features = false, optional = true }

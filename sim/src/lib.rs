@@ -15,6 +15,8 @@ use serde_derive::Deserialize;
 mod caps;
 mod depends;
 mod image;
+#[cfg(any(feature = "sig-ml-dsa-44", feature = "sig-ml-dsa-65", feature = "sig-ml-dsa-87"))]
+mod ml_dsa;
 pub mod tlv;
 mod utils;
 pub mod testlog;

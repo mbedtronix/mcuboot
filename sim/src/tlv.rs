@@ -52,10 +52,12 @@ pub enum TlvKinds {
     KEYHASH = 0x01,
     SHA256 = 0x10,
     SHA384 = 0x11,
+    SHA512 = 0x12,
     RSA2048 = 0x20,
     ECDSASIG = 0x22,
     RSA3072 = 0x23,
     ED25519 = 0x24,
+    MLDSA = 0x27,
     ENCRSA2048 = 0x30,
     ENCKW = 0x31,
     ENCEC256 = 0x32,
@@ -202,6 +204,17 @@ impl TlvGen {
         };
         TlvGen {
             kinds: vec![hash_kind, TlvKinds::ECDSASIG],
+            ..Default::default()
+        }
+    }
+
+    #[allow(dead_code)]
+    pub fn new_ml_dsa() -> TlvGen {
+        // As with imgtool, ML-DSA-44 images are hashed with SHA-256 and
+        // ML-DSA-65/87 images with SHA-512.
+        let hash = if Caps::MlDsa44.present() { TlvKinds::SHA256 } else { TlvKinds::SHA512 };
+        TlvGen {
+            kinds: vec![hash, TlvKinds::MLDSA],
             ..Default::default()
         }
     }
@@ -405,6 +418,8 @@ impl ManifestGen for TlvGen {
             estimate += 4 + 32;
         } else if self.kinds.contains(&TlvKinds::SHA384) {
             estimate += 4 + 48;
+        } else if self.kinds.contains(&TlvKinds::SHA512) {
+            estimate += 4 + 64;
         }
 
         // Add an estimate in for each of the signature algorithms.
@@ -419,6 +434,17 @@ impl ManifestGen for TlvGen {
         if self.kinds.contains(&TlvKinds::ED25519) {
             estimate += 4 + 32; // keyhash
             estimate += 4 + 64; // ED25519 signature.
+        }
+        if self.kinds.contains(&TlvKinds::MLDSA) {
+            // The keyhash uses the image hash algorithm.
+            estimate += 4 + if self.kinds.contains(&TlvKinds::SHA512) { 64 } else { 32 };
+            estimate += 4 + if Caps::MlDsa44.present() {
+                2420
+            } else if Caps::MlDsa65.present() {
+                3309
+            } else {
+                4627
+            };
         }
         if self.kinds.contains(&TlvKinds::ECDSASIG) {
             // ECDSA signatures are encoded as ASN.1 with the x and y values
@@ -514,14 +540,15 @@ impl ManifestGen for TlvGen {
         // Placeholder for the size.
         result.write_u16::<LittleEndian>(0).unwrap();
 
-        if self.kinds.iter().any(|v| v == &TlvKinds::SHA256 || v == &TlvKinds::SHA384) {
+        if self.kinds.iter().any(|v| v == &TlvKinds::SHA256 || v == &TlvKinds::SHA384 ||
+                                  v == &TlvKinds::SHA512) {
             // If a signature is not requested, corrupt the hash we are
             // generating.  But, if there is a signature, output the
             // correct hash.  We want the hash test to pass so that the
             // signature verification can be validated.
             let mut corrupt_hash = self.gen_corrupted;
             for k in &[TlvKinds::RSA2048, TlvKinds::RSA3072,
-                TlvKinds::ED25519, TlvKinds::ECDSASIG]
+                TlvKinds::ED25519, TlvKinds::ECDSASIG, TlvKinds::MLDSA]
             {
                 if self.kinds.contains(k) {
                     corrupt_hash = false;
@@ -536,6 +563,10 @@ impl ManifestGen for TlvGen {
             {
                 let hash = digest::digest(&digest::SHA256, &sig_payload);
                 (hash,32,TlvKinds::SHA256)
+            }
+            else if self.kinds.contains(&TlvKinds::SHA512) {
+                let hash = digest::digest(&digest::SHA512, &sig_payload);
+                (hash,64,TlvKinds::SHA512)
             }
             else {
                 let hash = digest::digest(&digest::SHA384, &sig_payload);
@@ -703,6 +734,31 @@ impl ManifestGen for TlvGen {
             let signature = signature.as_ref().to_vec();
             result.write_u16::<LittleEndian>(signature.len() as u16).unwrap();
             result.extend_from_slice(signature.as_ref());
+        }
+
+        #[cfg(any(feature = "sig-ml-dsa-44", feature = "sig-ml-dsa-65", feature = "sig-ml-dsa-87"))]
+        if self.kinds.contains(&TlvKinds::MLDSA) {
+            let key = crate::ml_dsa::key();
+            let hash_alg = if self.kinds.contains(&TlvKinds::SHA512) {
+                &digest::SHA512
+            } else {
+                &digest::SHA256
+            };
+
+            // The key hash uses the same algorithm as the image hash.
+            let keyhash = digest::digest(hash_alg, key.public_key_der());
+            let keyhash = keyhash.as_ref();
+            result.write_u16::<LittleEndian>(TlvKinds::KEYHASH as u16).unwrap();
+            result.write_u16::<LittleEndian>(keyhash.len() as u16).unwrap();
+            result.extend_from_slice(keyhash);
+
+            // ML-DSA signs the image digest, not the image itself.
+            let hash = digest::digest(hash_alg, &sig_payload);
+            let signature = key.sign(hash.as_ref());
+
+            result.write_u16::<LittleEndian>(TlvKinds::MLDSA as u16).unwrap();
+            result.write_u16::<LittleEndian>(signature.len() as u16).unwrap();
+            result.extend_from_slice(&signature);
         }
 
         if self.kinds.contains(&TlvKinds::ENCRSA2048) {
